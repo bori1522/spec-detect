@@ -1,0 +1,117 @@
+title: PsExec Lateral Movement
+id: e6f10a1d-7396-4e7d-8a87-f5d5afe62544
+status: draft
+spec_version: "0.1"
+created: "2026-05-02"
+modified: "2026-05-02"
+author: spec-detect
+description: Detects PsExec-style lateral movement where an actor copies a service binary to a remote Windows host and starts it as a service to execute commands.
+tags:
+  attack:
+    - attack.lateral_movement
+    - attack.t1021.002
+    - attack.t1569.002
+  domains:
+    - windows
+  confidence: high
+logsource:
+  domain: windows
+  product: windows
+  service: system
+  category: service_lifecycle
+threat:
+  technique: Remote execution through Windows services using PsExec or PsExec-like tooling
+  attacker_goal: Execute commands on a remote host using valid credentials to move laterally.
+  mitre_attack:
+    - tactic: Lateral Movement
+      technique_id: T1021.002
+      technique_name: SMB/Windows Admin Shares
+    - tactic: Execution
+      technique_id: T1569.002
+      technique_name: Service Execution
+  severity: high
+scope:
+  environments:
+    - Windows endpoints in an Active Directory environment
+  in_scope:
+    - Inbound service creation and execution on the target host
+  out_of_scope:
+    - Source-host-only PsExec command execution
+    - Non-Windows remote execution
+scenarios:
+  - id: SCN-001
+    title: Remote service binary installed and started
+    priority: P1
+    description: A remote administration service binary is written to a Windows host and executed through the service control manager.
+    why: This is the core target-side behavior for PsExec-style lateral movement.
+    independent_test: Run an authorized PsExec-style test in a lab and confirm service lifecycle and file write telemetry capture the remote service install and start.
+    acceptance:
+      - given: A Windows endpoint records service lifecycle and file write activity.
+        when: A remote actor creates and starts a temporary service binary on the host.
+        then: Logs show new service creation, service start, and a service binary path associated with remote administration execution.
+  - id: SCN-002
+    title: Service execution with remote logon context
+    priority: P2
+    description: Service creation occurs near a remote administrative logon to the same host.
+    why: Correlating remote authentication improves confidence and triage context.
+    independent_test: Perform the service creation after authenticating remotely to a test host.
+    acceptance:
+      - given: Authentication and service lifecycle events are available.
+        when: A remote user authenticates and creates a service shortly afterward.
+        then: Logs show the remote account context associated with service creation on the target host.
+false_positives:
+  - scenario: Authorized IT administration with PsExec-like tools.
+    tuning_consideration: Allowlist known administration hosts, service names, and maintenance windows.
+  - scenario: Software deployment or patch management agents creating services.
+    tuning_consideration: Suppress known deployment tooling patterns only after ownership is confirmed.
+edge_cases:
+  - Renamed PsExec binaries may still create service lifecycle signals.
+  - Some lateral movement tools randomize service names and paths.
+data_sources:
+  required:
+    - name: Windows service lifecycle events
+      provides: Service creation, service start, service name, and service binary path.
+    - name: File creation or file write events
+      provides: Evidence of service binary creation on the target host.
+  optional:
+    - name: Authentication events
+      provides: Remote user context and timing correlation.
+    - name: Network connection events
+      provides: Remote source host context.
+behavioral_indicators:
+  - id: BI-001
+    description: A newly created Windows service with a binary path in an administrative or system location.
+    related_scenarios:
+      - SCN-001
+  - id: BI-002
+    description: Service creation temporally related to a remote administrative authentication.
+    related_scenarios:
+      - SCN-002
+requirements:
+  - id: DR-001
+    statement: Detection MUST trigger when a new temporary service is created and started in a pattern consistent with remote execution.
+  - id: DR-002
+    statement: Detection MUST NOT trigger on known approved software deployment services.
+  - id: DR-003
+    statement: Detection MUST provide target host, service name, service binary path, initiating account when available, and timing context.
+entities:
+  - name: Target Host
+    role: Host receiving and executing the remote service.
+  - name: Service
+    role: Temporary or newly created service used for execution.
+success_criteria:
+  - id: SC-001
+    statement: Detection fires on the P1 service creation scenario in a controlled test.
+  - id: SC-002
+    statement: Alert context is sufficient for a Tier-1 analyst to identify target host, service, and likely initiating account.
+assumptions:
+  - Service lifecycle logging is available from Windows endpoints.
+  - Source-host execution is a separate analytic.
+quality_gate:
+  yaml_parseable: true
+  no_implementation_details: true
+  scenarios_testable: true
+  data_sources_category_level: true
+  has_must_not_requirement: true
+  ready_for_plan: true
+  notes: []

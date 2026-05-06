@@ -1,0 +1,113 @@
+title: Kerberoasting Attempt
+id: 2bd4b31a-8ab1-4a4c-baf5-75e46711c491
+status: draft
+spec_version: "0.1"
+created: "2026-05-02"
+modified: "2026-05-02"
+author: spec-detect
+description: Detects Kerberoasting behavior where an authenticated account requests service tickets for service principal names for offline cracking.
+tags:
+  attack:
+    - attack.credential_access
+    - attack.t1558.003
+  domains:
+    - windows
+    - identity
+  confidence: medium
+logsource:
+  domain: windows
+  product: active_directory
+  service: security
+  category: kerberos_service_ticket
+threat:
+  technique: Kerberoasting through service ticket requests for SPN-backed accounts
+  attacker_goal: Obtain crackable Kerberos service tickets and recover service account credentials offline.
+  mitre_attack:
+    - tactic: Credential Access
+      technique_id: T1558.003
+      technique_name: Kerberoasting
+  severity: high
+scope:
+  environments:
+    - Active Directory environments
+  in_scope:
+    - Bulk service ticket requests from a single account
+    - Unusual service ticket requests for high-value SPNs
+  out_of_scope:
+    - AS-REP roasting
+    - Post-cracking lateral movement
+scenarios:
+  - id: SCN-001
+    title: Bulk service ticket requests
+    priority: P1
+    description: A single authenticated account requests tickets for many distinct SPNs within a short window.
+    why: Bulk SPN ticket enumeration is a common Kerberoasting pattern.
+    independent_test: Use approved lab tooling to request multiple service tickets for distinct SPNs from one test account.
+    acceptance:
+      - given: Kerberos service ticket request telemetry is collected from domain controllers.
+        when: One account requests tickets for multiple distinct SPNs in a short period.
+        then: Logs show the requester, distinct target services, and the request burst.
+  - id: SCN-002
+    title: Targeted request for high-value service account
+    priority: P2
+    description: A user account requests a service ticket for a sensitive or unusual SPN that it does not normally access.
+    why: Low-volume targeted Kerberoasting can evade bulk thresholds.
+    independent_test: Request a ticket for a test high-value SPN from an account with no normal access pattern.
+    acceptance:
+      - given: Historical requester-to-SPN patterns are available or can be approximated.
+        when: A user requests a ticket for an unusual high-value SPN.
+        then: Logs show the requester, target service, and rarity context.
+false_positives:
+  - scenario: Monitoring or inventory tooling enumerating service accounts.
+    tuning_consideration: Allowlist known service discovery accounts and expected schedules.
+  - scenario: Application servers legitimately requesting tickets for many backend services.
+    tuning_consideration: Baseline stable requester-to-SPN relationships.
+edge_cases:
+  - Low-and-slow Kerberoasting may require historical baselines.
+  - Legacy encryption behavior can be normal in older domains.
+data_sources:
+  required:
+    - name: Kerberos service ticket request events
+      provides: Requester account, requested service principal, ticket result, and encryption characteristics.
+  optional:
+    - name: Directory service account metadata
+      provides: Service account privilege, SPN ownership, and sensitivity context.
+    - name: Authentication baseline data
+      provides: Historical requester-to-service relationships.
+behavioral_indicators:
+  - id: BI-001
+    description: One account requests service tickets for many distinct SPNs within a short time window.
+    related_scenarios:
+      - SCN-001
+  - id: BI-002
+    description: A requester asks for a ticket to a sensitive SPN that is unusual for that requester.
+    related_scenarios:
+      - SCN-002
+requirements:
+  - id: DR-001
+    statement: Detection MUST trigger on abnormal volume of distinct SPN ticket requests from one account.
+  - id: DR-002
+    statement: Detection MUST NOT trigger on known service discovery or monitoring accounts with approved behavior.
+  - id: DR-003
+    statement: Detection SHOULD identify targeted requests for high-value SPNs even when request volume is low.
+entities:
+  - name: Requester Account
+    role: Account requesting Kerberos service tickets.
+  - name: Service Principal
+    role: Target service identity for which a ticket is requested.
+success_criteria:
+  - id: SC-001
+    statement: Detection fires on bulk SPN request tests.
+  - id: SC-002
+    statement: Alert includes requester, target services, count or rarity context, and time window.
+assumptions:
+  - Domain controller Kerberos service ticket request telemetry is available.
+  - Environment has enough history to tune common requester-to-SPN relationships.
+quality_gate:
+  yaml_parseable: true
+  no_implementation_details: true
+  scenarios_testable: true
+  data_sources_category_level: true
+  has_must_not_requirement: true
+  ready_for_plan: true
+  notes: []

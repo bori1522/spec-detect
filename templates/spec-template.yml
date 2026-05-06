@@ -1,0 +1,93 @@
+title: "[Detection Name]"
+id: "[uuid]"
+status: draft
+spec_version: "0.1"
+created: "[YYYY-MM-DD]"
+modified: "[YYYY-MM-DD]"
+author: "[author or team]"
+description: "[Vendor-agnostic description of the behavior to detect.]"
+
+tags:
+  attack: []
+  domains: []
+  confidence: medium
+
+logsource:
+  domain: "[windows|linux|macos|network|cloud|identity|application|web|category]"
+  product: "[optional broad product/ecosystem, e.g. windows, aws, azure, active_directory]"
+  service: "[optional service/channel/category]"
+  category: "[primary category, e.g. process_creation, dns, authentication, audit]"
+
+threat:
+  technique: "[What the attacker is doing]"
+  attacker_goal: "[What the attacker is trying to achieve]"
+  mitre_attack:
+    - tactic: "[tactic or N/A]"
+      technique_id: "[T####.### or N/A]"
+      technique_name: "[technique name or N/A]"
+  severity: high
+
+scope:
+  environments: []
+  in_scope: []
+  out_of_scope: []
+
+scenarios:
+  - id: SCN-001
+    title: "[Core scenario]"
+    priority: P1
+    description: "[Attacker action and observable outcome.]"
+    why: "[Risk if missed.]"
+    independent_test: "[How to test this scenario in isolation.]"
+    acceptance:
+      - given: "[environment state]"
+        when: "[attacker action]"
+        then: "[observable signal]"
+
+false_positives:
+  - scenario: "[Legitimate behavior that can look similar.]"
+    tuning_consideration: "[How implementers should account for it.]"
+
+edge_cases:
+  - "[Boundary condition or ambiguous case.]"
+
+data_sources:
+  required:
+    - name: "[Category-level log source]"
+      provides: "[What it provides and why needed.]"
+  optional:
+    - name: "[Optional category-level log source]"
+      provides: "[How it improves fidelity.]"
+
+behavioral_indicators:
+  - id: BI-001
+    description: "[Specific observable behavior, not field/query syntax.]"
+    related_scenarios: ["SCN-001"]
+
+requirements:
+  - id: DR-001
+    statement: "Detection MUST trigger when [core behavioral indicator]."
+  - id: DR-002
+    statement: "Detection MUST NOT trigger on [primary legitimate behavior]."
+
+entities:
+  - name: "[Entity]"
+    role: "[What it represents in the detection.]"
+
+success_criteria:
+  - id: SC-001
+    statement: "Detection fires on all P1 acceptance criteria in a controlled test environment."
+  - id: SC-002
+    statement: "Alert context is sufficient for triage without immediate query rewriting."
+
+assumptions:
+  - "[Assumption about data availability or scope.]"
+
+quality_gate:
+  yaml_parseable: true
+  no_implementation_details: true
+  scenarios_testable: true
+  data_sources_category_level: true
+  has_must_not_requirement: true
+  ready_for_plan: true
+  notes: []

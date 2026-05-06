@@ -1,0 +1,47 @@
+schema_version: "0.1"
+stack: "[splunk|microsoft-sentinel|sigma|elastic|chronicle|sumo-logic|qradar|panther]"
+environment: "[prod|lab|default|community|customer-a]"
+updated_at: "[YYYY-MM-DDTHH:MM:SSZ]"
+maintainer: "[team/person]"
+
+language:
+  name: "[SPL|KQL|Sigma YAML|EQL|YARA-L|Python|unknown]"
+  version: null
+
+documentation:
+  references:
+    - title: "[doc title]"
+      url: "[https://...]"
+      summary: "[short relevant summary]"
+      retrieved_at: null
+  local_files:
+    - path: "[relative/path/to/local/doc]"
+      summary: "[short relevant summary]"
+
+query_guidance:
+  preferred_patterns: []
+  discouraged_patterns: []
+  performance_notes: []
+  time_window_guidance: []
+
+field_conventions:
+  required_output_fields: []
+  naming_notes: []
+  normalization_notes: []
+
+packaging:
+  artifact_format: "[.spl|.kql|.yml|.toml|.yaral|.py|unknown]"
+  metadata_required: []
+  deployment_notes: []
+
+examples:
+  - name: "[example detection]"
+    path_or_url: "[relative path or URL]"
+    why_relevant: "[what style/pattern to reuse]"
+
+review_checklist: []
+
+quality:
+  confidence: medium
+  needs_human_review: true
+  notes: []

@@ -1,0 +1,57 @@
+schema_version: "1.0"
+
+extension:
+  id: "spec-detect"
+  name: "spec-detect"
+  version: "0.2.0"
+  description: "Spec-driven detection engineering workflows using Sigma-style YAML specs."
+  author: "Ivan"
+  repository: "https://github.com/ivan/spec-detect"
+  license: "MIT"
+  homepage: "https://github.com/ivan/spec-detect"
+
+requires:
+  speckit_version: ">=0.1.0"
+
+provides:
+  commands:
+    - name: "speckit.spec-detect.specify"
+      file: "commands/specify.md"
+      description: "Create a vendor-agnostic detection spec YAML under rules/."
+    - name: "speckit.spec-detect.plan"
+      file: "commands/plan.md"
+      description: "Create a stack-specific implementation plan from a detection spec YAML."
+    - name: "speckit.spec-detect.datasource-discover"
+      file: "commands/datasource-discover.md"
+      description: "Create or refresh a normalized SIEM data source inventory for planning."
+    - name: "speckit.spec-detect.stack-context"
+      file: "commands/stack-context.md"
+      description: "Create or update target detection tooling context for planning and implementation."
+    - name: "speckit.spec-detect.implement"
+      file: "commands/implement.md"
+      description: "Generate a production detection rule or query from a spec-detect plan."
+    - name: "speckit.spec-detect.review"
+      file: "commands/review.md"
+      description: "Review an implementation against the detection spec and plan."
+
+hooks:
+  before_plan:
+    command: "speckit.spec-detect.plan"
+    optional: true
+    prompt: "Create a spec-detect implementation plan?"
+    description: "Plans stack-specific detection implementation from a YAML rule spec."
+
+tags:
+  - "detection-engineering"
+  - "security"
+  - "sigma"
+  - "workflow"
+
+defaults:
+  rules_root: "rules"
+  data_sources_root: "data-sources"
+  tooling_context_root: "tooling-context"
+  plans_root: "plans"
+  implementations_root: "implementations"
+  spec_format: "yaml"
+  taxonomy: "sigma-style"

@@ -1,0 +1,117 @@
+title: DNS Tunneling For Data Exfiltration
+id: 55b8c0f5-ba62-4996-9556-3dd7e9ce8966
+status: draft
+spec_version: "0.1"
+created: "2026-05-02"
+modified: "2026-05-02"
+author: spec-detect
+description: Detects DNS tunneling used for data exfiltration through abnormal query volume and long or encoded domain labels.
+tags:
+  attack:
+    - attack.exfiltration
+    - attack.t1048.003
+    - attack.command_and_control
+    - attack.t1071.004
+  domains:
+    - network
+  confidence: medium
+logsource:
+  domain: network
+  product: dns
+  service: dns
+  category: dns
+threat:
+  technique: Encoding data into DNS queries to exfiltrate through a permitted protocol
+  attacker_goal: Move sensitive data out of the environment while blending into allowed DNS traffic.
+  mitre_attack:
+    - tactic: Exfiltration
+      technique_id: T1048.003
+      technique_name: Exfiltration Over Alternative Protocol - DNS
+    - tactic: Command and Control
+      technique_id: T1071.004
+      technique_name: Application Layer Protocol - DNS
+  severity: high
+scope:
+  environments:
+    - Enterprise networks with DNS query visibility
+  in_scope:
+    - High-volume DNS query patterns
+    - Long or encoded subdomain labels
+  out_of_scope:
+    - Benign dynamic DNS without exfiltration indicators
+    - Malware family attribution
+scenarios:
+  - id: SCN-001
+    title: Abnormal DNS query volume
+    priority: P1
+    description: A host generates unusually high DNS query volume to one external domain or domain family.
+    why: DNS exfiltration often requires repeated queries to move encoded chunks.
+    independent_test: Generate controlled DNS tunneling traffic in a lab and confirm volume anomalies are visible.
+    acceptance:
+      - given: DNS query logs include source host, queried name, and timestamp.
+        when: A host sends sustained abnormal query volume to an external domain.
+        then: Logs show the source host, queried domain family, query count, and time window.
+  - id: SCN-002
+    title: Long or encoded DNS labels
+    priority: P1
+    description: A host sends DNS queries containing unusually long, high-entropy, or encoded-looking labels.
+    why: Exfiltrated data is often chunked into long subdomains.
+    independent_test: Generate test DNS queries with long encoded labels under a controlled domain.
+    acceptance:
+      - given: DNS query logs include full queried names.
+        when: A host repeatedly queries domains with long or encoded-looking labels.
+        then: Logs show the suspicious labels, source host, parent domain, and repetition pattern.
+false_positives:
+  - scenario: CDN, cloud, or tracking services using long generated subdomains.
+    tuning_consideration: Baseline and allowlist known-good parent domains.
+  - scenario: Certificate validation or ACME challenge records.
+    tuning_consideration: Exclude known certificate automation workflows after validation.
+edge_cases:
+  - Slow exfiltration may avoid short-window volume thresholds.
+  - Encrypted DNS may reduce visibility depending on collection point.
+data_sources:
+  required:
+    - name: DNS query logs
+      provides: Source identity, queried domain, timestamp, and response context.
+  optional:
+    - name: Network flow data
+      provides: Volume and destination context around DNS infrastructure.
+    - name: Asset identity data
+      provides: Host owner, role, and expected DNS behavior.
+behavioral_indicators:
+  - id: BI-001
+    description: Sustained abnormal DNS query volume from one source to an external domain family.
+    related_scenarios:
+      - SCN-001
+  - id: BI-002
+    description: Repeated DNS queries with unusually long or encoded-looking labels.
+    related_scenarios:
+      - SCN-002
+requirements:
+  - id: DR-001
+    statement: Detection MUST trigger on abnormal query volume patterns consistent with DNS tunneling.
+  - id: DR-002
+    statement: Detection MUST trigger on repeated long or encoded-looking domain labels consistent with chunked data transfer.
+  - id: DR-003
+    statement: Detection MUST NOT trigger on known-good CDN, cloud, certificate, or telemetry domains after validation.
+entities:
+  - name: Source Host
+    role: Host generating DNS queries.
+  - name: Parent Domain
+    role: External domain receiving encoded subdomain queries.
+success_criteria:
+  - id: SC-001
+    statement: Detection fires on both query-volume and long-label P1 scenarios in controlled testing.
+  - id: SC-002
+    statement: Alert includes source host, parent domain, suspicious query examples, and time window.
+assumptions:
+  - DNS query logs are available at a resolver, endpoint, or network sensor point.
+  - Thresholds must be tuned to local DNS volume and known-good domains during planning.
+quality_gate:
+  yaml_parseable: true
+  no_implementation_details: true
+  scenarios_testable: true
+  data_sources_category_level: true
+  has_must_not_requirement: true
+  ready_for_plan: true
+  notes: []
